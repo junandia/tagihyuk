@@ -1,64 +1,71 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# TagihYuk
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi invoice sederhana untuk freelancer dan UMKM Indonesia, dibangun dengan Laravel 13.
+Setiap pengguna adalah pemilik usahanya sendiri dan hanya dapat melihat data miliknya
+(pelanggan, invoice, pembayaran) — pemisahan data antar-pemilik ditegakkan dengan policy
+di server, bukan sekadar menyembunyikan menu.
 
-## About Laravel
+> Status: MVP v0.1.0 (dalam pengembangan). Pembayaran dicatat manual; payment gateway
+> dan pengingat WhatsApp (lewat Larawaba) menyusul, belum termasuk MVP.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur MVP
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Registrasi, login, reset password, profil usaha (nama, alamat, telepon, logo).
+- Master pelanggan per pemilik: CRUD, pencarian, soft delete.
+- Invoice: item, diskon persen/nominal, pajak persen, total dihitung server-side.
+  Semua uang integer rupiah; diskon persen dan pajak dibulatkan half-up ke rupiah
+  terdekat. Nomor invoice unik per pemilik (`INV/YYYY/MM/0001`) dengan counter
+  transaksional + unique constraint.
+- Status invoice: draft → terkirim → sebagian → lunas; jatuh tempo diturunkan dari
+  tanggal. Hanya draft yang bisa diedit/dihapus.
+- Pembayaran manual: sebagian/lunas otomatis, tidak bisa melebihi sisa tagihan,
+  submit ganda tidak menggandakan pembayaran (idempotency key).
+- Dashboard piutang, jatuh tempo, pembayaran bulan ini; halaman cetak invoice.
+- Audit trail per invoice: dibuat/diubah/dihapus/terkirim/pembayaran, oleh siapa, kapan.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Menjalankan lokal
 
-## Learning Laravel
+Butuh PHP 8.3+ dan Composer.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Buka http://127.0.0.1:8000 lalu login dengan akun demo sintetis:
 
-## Laravel Sponsors
+- Email: `demo@tagihyuk.local`
+- Password: `password-demo-tagihyuk`
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+Seeder demo berisi pelanggan dan invoice contoh (termasuk yang jatuh tempo, sebagian,
+dan lunas) supaya dashboard langsung terlihat isinya. Jangan pakai akun demo di produksi.
 
-### Premium Partners
+Untuk produksi dengan MySQL/MariaDB, sesuaikan blok `DB_*` di `.env`
+(contohnya ada di `.env.example`), lalu jalankan `php artisan migrate --force`.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+## Test
 
-## Contributing
+```bash
+php artisan test
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Test mencakup auth, anti-IDOR pelanggan/invoice/pembayaran, perhitungan
+total/diskon/pajak/pembulatan, nomor invoice unik, transisi status,
+pembayaran sebagian/lunas/kelebihan, idempotensi, dan isolasi data dashboard.
+CI GitHub Actions terpasang di `.github/workflows/tests.yml`.
 
-## Code of Conduct
+## Asumsi MVP
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Satu pengguna = satu usaha; belum ada peran staf/multi-tenant dalam satu usaha.
+- Pembayaran dicatat manual (tunai/transfer/QRIS/lainnya), belum ada payment gateway.
+- Pengingat jatuh tempo via WhatsApp menyusul memakai Larawaba.
+- Mata uang rupiah, tanpa desimal.
 
-## Security Vulnerabilities
+## Lisensi
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+GPL-3.0, lihat file [LICENSE](LICENSE).
