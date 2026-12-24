@@ -5,8 +5,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicInvoiceController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/i/{token}',[PublicInvoiceController::class,'show'])->middleware('throttle:30,1')->name('invoices.public');
 Route::get('/', fn() => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
 Route::middleware('guest')->group(function () {

@@ -2,7 +2,8 @@
 
 Staging: https://stgtagihyuk.satupos.biz.id (noindex, hanya data demo sintetis).
 Stack Docker terpisah di server: container `tagihyuk-stg-app` (PHP-FPM),
-`tagihyuk-stg-web` (nginx, bind 127.0.0.1:18083), `tagihyuk-stg-db` (MariaDB 11).
+`tagihyuk-stg-web` (nginx, bind 127.0.0.1:18083), `tagihyuk-stg-db` (MariaDB 11),
+`tagihyuk-stg-worker` (queue) dan `tagihyuk-stg-scheduler` (jadwal webhook n8n).
 Vhost nginx host mem-proxy subdomain ke 127.0.0.1:18083 dengan sertifikat
 wildcard `*.satupos.biz.id`. Kredensial hanya di `.env` server (chmod 600),
 tidak pernah ditulis di repo/chat/dokumen ini.
@@ -43,3 +44,10 @@ sudo docker compose -f docker-compose.staging.yml exec app php artisan view:cach
 
 Sesudah update, verifikasi: halaman login 200, login demo masuk dashboard,
 halaman invoice/pelanggan/cetak 200.
+
+## Webhook n8n
+
+Env tambahan di `.env` server: `N8N_WEBHOOK_URL` (kosong sampai URL dari
+Ukkasya ada — event tercatat pending), `N8N_WEBHOOK_SECRET` (acak kuat,
+dibuat langsung di server), `N8N_WEBHOOK_TIMEOUT`, `TAGIHYUK_PUBLIC_LINK_DAYS`.
+Kontrak payload/signature di `docs/WEBHOOK-N8N.md`.

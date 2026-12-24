@@ -15,6 +15,7 @@ class Invoice extends Model {
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class)->withTrashed(); }
     public function items(): HasMany { return $this->hasMany(InvoiceItem::class)->orderBy('sort')->orderBy('id'); }
     public function payments(): HasMany { return $this->hasMany(Payment::class)->orderByDesc('paid_at')->orderByDesc('id'); }
+    public function webhookDeliveries(): HasMany { return $this->hasMany(WebhookDelivery::class)->latest('id'); }
     public function auditLogs(): MorphMany { return $this->morphMany(AuditLog::class,'auditable')->latest(); }
     public function getBalanceAttribute(): int { return max(0, $this->total - $this->amount_paid); }
     public function getIsOverdueAttribute(): bool { return in_array($this->status,[self::STATUS_SENT,self::STATUS_PARTIAL],true) && $this->due_date->isPast(); }

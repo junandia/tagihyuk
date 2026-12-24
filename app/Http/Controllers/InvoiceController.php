@@ -4,6 +4,7 @@ use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Services\InvoiceCalculator;
 use App\Services\InvoiceNumberGenerator;
+use App\Services\N8nWebhook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -42,11 +43,12 @@ class InvoiceController extends Controller {
             AuditLog::record($invoice,'created','Invoice dibuat: '.$invoice->number,['total'=>$invoice->total]);
             return $invoice;
         });
+        N8nWebhook::dispatch($invoice, N8nWebhook::EVENT_DIBUAT);
         return redirect()->route('invoices.show',$invoice)->with('success','Invoice draft tersimpan.');
     }
     public function show(Invoice $invoice) {
         Gate::authorize('view',$invoice);
-        $invoice->load(['customer','items','payments','auditLogs.user']);
+        $invoice->load(['customer','items','payments','auditLogs.user','webhookDeliveries']);
         return view('invoices.show',compact('invoice'));
     }
     public function edit(Request $request, Invoice $invoice) {
@@ -85,6 +87,7 @@ class InvoiceController extends Controller {
         abort_unless($invoice->status===Invoice::STATUS_DRAFT,403,'Hanya draft yang bisa ditandai terkirim.');
         $invoice->update(['status'=>Invoice::STATUS_SENT,'sent_at'=>now()]);
         AuditLog::record($invoice,'sent','Invoice ditandai terkirim: '.$invoice->number);
+        N8nWebhook::dispatch($invoice, N8nWebhook::EVENT_TERKIRIM);
         return back()->with('success','Invoice ditandai terkirim.');
     }
     public function print(Invoice $invoice) {

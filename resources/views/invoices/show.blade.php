@@ -40,6 +40,13 @@
 <td class="num">Rp{{ number_format($p->amount,0,',','.') }}</td></tr>
 @empty<tr><td colspan="4">Belum ada pembayaran.</td></tr>@endforelse</tbody></table></div>
 
+<div class="card"><h2>Riwayat kirim WhatsApp/email (n8n)</h2>
+<table><thead><tr><th>Waktu</th><th>Event</th><th>Status</th><th>Percobaan</th><th>Keterangan</th></tr></thead><tbody>
+@forelse($invoice->webhookDeliveries as $d)<tr><td>{{ $d->created_at->format('d-m-Y H:i') }}</td><td>{{ $d->event }}</td>
+<td><span class="badge">{{ $d->status_label }}</span></td><td>{{ $d->attempts }}</td>
+<td>{{ $d->sent_at ? 'Terkirim '.$d->sent_at->format('d-m-Y H:i') : $d->last_error }}</td></tr>
+@empty<tr><td colspan="5">Belum ada event terkirim ke n8n.</td></tr>@endforelse</tbody></table></div>
+
 <div class="card"><h2>Audit trail</h2><ul class="audit">
 @forelse($invoice->auditLogs as $log)<li>{{ $log->created_at->format('d-m-Y H:i') }} — {{ $log->description }} <span class="muted">oleh {{ $log->user->name ?? 'sistem' }}</span></li>
 @empty<li>Belum ada catatan.</li>@endforelse</ul></div>

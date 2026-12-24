@@ -11,6 +11,34 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tagihyuk-stg-worker
+    working_dir: /var/www/html
+    env_file: .env
+    command: ["php", "artisan", "queue:work", "--tries=3", "--sleep=3"]
+    volumes:
+      - tagihyuk-stg-storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tagihyuk-stg-scheduler
+    working_dir: /var/www/html
+    env_file: .env
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - tagihyuk-stg-storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
   web:
     image: nginx:1.27-alpine
     container_name: tagihyuk-stg-web
