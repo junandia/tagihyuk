@@ -1,0 +1,42 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tagihyuk-stg-app
+    working_dir: /var/www/html
+    env_file: .env
+    volumes:
+      - tagihyuk-stg-storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    image: nginx:1.27-alpine
+    container_name: tagihyuk-stg-web
+    ports:
+      - "127.0.0.1:18083:80"
+    volumes:
+      - .:/var/www/html:ro
+      - ./docker/nginx-staging.conf:/etc/nginx/conf.d/default.conf:ro
+      - tagihyuk-stg-storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+  db:
+    image: mariadb:11
+    container_name: tagihyuk-stg-db
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - tagihyuk-stg-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  tagihyuk-stg-db-data:
+  tagihyuk-stg-storage:
