@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Services\N8nWebhook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -23,7 +24,8 @@ class PaymentController extends Controller {
             return redirect()->route('invoices.show',$existing->invoice_id)
                 ->with('success','Pembayaran ini sudah tercatat sebelumnya.');
         }
-        DB::transaction(function() use ($request,$invoice,$data) {
+        $becamePaid=false;
+        DB::transaction(function() use ($request,$invoice,$data,&$becamePaid) {
             $invoice=Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if (!in_array($invoice->status,[Invoice::STATUS_SENT,Invoice::STATUS_PARTIAL],true)) {
                 throw ValidationException::withMessages(['amount'=>'Pembayaran hanya bisa dicatat untuk invoice terkirim/sebagian.']);
@@ -41,9 +43,14 @@ class PaymentController extends Controller {
                 'status'=>$paid>=$invoice->total ? Invoice::STATUS_PAID : Invoice::STATUS_PARTIAL,
                 'paid_at'=>$paid>=$invoice->total ? now() : null,
             ]);
+            $becamePaid = $paid >= $invoice->total;
             AuditLog::record($invoice,'payment','Pembayaran dicatat Rp'.number_format($data['amount'],0,',','.'),
                 ['payment_id'=>$payment->id,'method'=>$data['method']]);
         });
+        if ($becamePaid) {
+            // dedupe_key menjamin event lunas hanya terkirim sekali.
+            N8nWebhook::dispatch($invoice->refresh(), N8nWebhook::EVENT_LUNAS, 'invoice.lunas:'.$invoice->id);
+        }
         return redirect()->route('invoices.show',$invoice)->with('success','Pembayaran tercatat.');
     }
 }
